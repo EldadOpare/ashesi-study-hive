@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { addMonths, eachDayOfInterval, endOfMonth, format, isSameDay, startOfMonth } from "date-fns";
 import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRooms } from "@/hooks/use-rooms";
+import { useNow } from "@/hooks/use-now";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { formatMinutes, isoDayOfWeek } from "@/lib/status";
 import type { ScheduleBlock } from "@/lib/types";
@@ -28,20 +29,27 @@ function freeGapsFor(blocks: ScheduleBlock[]) {
     cursor = Math.max(cursor, b.end);
   }
   if (cursor < DAY_END) gaps.push({ start: cursor, end: DAY_END });
-  return gaps.filter((g) => g.end - g.start >= 30);
+  return gaps.filter((g) => g.end - g.start >= 15);
 }
 
 export default function CalendarPage() {
   const { rooms, loading: roomsLoading } = useRooms();
+  const now = useNow();
+  const [building, setBuilding] = useState("all");
   const [roomId, setRoomId] = useState("");
   const [blocks, setBlocks] = useState<ScheduleBlock[]>([]);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [panelDay, setPanelDay] = useState<Date | null>(null);
   const [scope, setScope] = useState<"classes" | "free">("free");
 
+  const buildings = useMemo(() => ["all", ...Array.from(new Set(rooms.map((r) => r.building))).sort()], [rooms]);
+  const roomsInBuilding = building === "all" ? rooms : rooms.filter((r) => r.building === building);
+
   useEffect(() => {
-    if (rooms.length > 0 && !roomId) setRoomId(rooms[0].id);
-  }, [rooms, roomId]);
+    if (roomsInBuilding.length > 0 && !roomsInBuilding.some((r) => r.id === roomId)) {
+      setRoomId(roomsInBuilding[0].id);
+    }
+  }, [roomsInBuilding, roomId]);
 
   useEffect(() => {
     if (!roomId || !supabaseConfigured) return;
@@ -71,10 +79,19 @@ export default function CalendarPage() {
       .sort((a, b) => toMins(a.start_time) - toMins(b.start_time));
   };
 
-  const today = new Date();
-  const railDay = panelDay ?? today;
+  const railDay = panelDay ?? now;
+  const isRailToday = isSameDay(railDay, now);
   const railBlocks = blocksForDay(railDay);
   const railGaps = freeGapsFor(railBlocks);
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+
+  // For "today", split into what's free right now vs. later — cleaner and more
+  // useful than a flat list of every gap in the day.
+  const freeNowGap = isRailToday ? railGaps.find((g) => g.start <= nowMins && nowMins < g.end) : undefined;
+  const laterGaps = isRailToday
+    ? railGaps.filter((g) => g.start > nowMins)
+    : railGaps;
+  const isBusyRightNow = isRailToday && !freeNowGap && railBlocks.some((b) => toMins(b.start_time) <= nowMins && nowMins < toMins(b.end_time));
 
   const freeCard = (g: { start: number; end: number }, i: number) => (
     <div key={i} className="rounded-lg border border-free/30 bg-free/5 p-2.5 text-sm">
@@ -96,13 +113,21 @@ export default function CalendarPage() {
           <h1 className="font-display text-3xl text-foreground">Calendar</h1>
           <p className="text-muted-foreground text-sm mt-0.5">See when a room is free before you walk over.</p>
         </div>
-        <div className="w-56">
+        <div className="flex gap-2">
+          <Select value={building} onValueChange={setBuilding}>
+            <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {buildings.map((b) => (
+                <SelectItem key={b} value={b}>{b === "all" ? "All buildings" : b}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Select value={roomId} onValueChange={setRoomId}>
-            <SelectTrigger>
+            <SelectTrigger className="w-48">
               <SelectValue placeholder={roomsLoading ? "Loading…" : "Select a room"} />
             </SelectTrigger>
             <SelectContent>
-              {rooms.map((room) => (
+              {roomsInBuilding.map((room) => (
                 <SelectItem key={room.id} value={room.id}>{room.name}</SelectItem>
               ))}
             </SelectContent>
@@ -149,13 +174,36 @@ export default function CalendarPage() {
                 </button>
               </div>
             </CardHeader>
-            <CardContent className="p-3 max-h-[calc(100vh-16rem)] overflow-y-auto space-y-3">
+            <CardContent className="p-3 max-h-[calc(100vh-16rem)] overflow-y-auto space-y-4">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-0.5">
-                {panelDay ? format(railDay, "EEE, MMM d") : "Today"}
+                {isRailToday ? `Today · ${format(now, "h:mm a")}` : format(railDay, "EEE, MMM d")}
               </p>
+
               {scope === "free" ? (
-                railGaps.length === 0 ? (
-                  <div className="py-6 text-center text-sm text-muted-foreground">No free classrooms today.</div>
+                isRailToday ? (
+                  <>
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-0.5">Free now</p>
+                      {freeNowGap ? (
+                        <div className="rounded-lg border border-free/30 bg-free/10 p-2.5 text-sm">
+                          <p className="font-medium text-free">Free right now</p>
+                          <p className="text-muted-foreground text-xs mt-0.5">until {formatMinutes(freeNowGap.end)}</p>
+                        </div>
+                      ) : (
+                        <div className="py-4 text-center text-sm text-muted-foreground">
+                          {isBusyRightNow ? "Busy right now." : "No data for right now."}
+                        </div>
+                      )}
+                    </div>
+                    {laterGaps.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-0.5">Later today</p>
+                        {laterGaps.map(freeCard)}
+                      </div>
+                    )}
+                  </>
+                ) : railGaps.length === 0 ? (
+                  <div className="py-6 text-center text-sm text-muted-foreground">No free classrooms that day.</div>
                 ) : (
                   railGaps.map(freeCard)
                 )
@@ -188,44 +236,29 @@ export default function CalendarPage() {
               </div>
               <div className="grid grid-cols-7">
                 {Array.from({ length: monthStart.getDay() }).map((_, i) => (
-                  <div key={`empty-${i}`} className="h-24 md:h-28 border-r border-b bg-muted/5 last:border-r-0" />
+                  <div key={`empty-${i}`} className="h-16 sm:h-20 border-r border-b bg-muted/5 last:border-r-0" />
                 ))}
                 {days.map((day) => {
                   const dayBlocks = blocksForDay(day);
                   const gaps = freeGapsFor(dayBlocks);
-                  const isToday = isSameDay(day, today);
+                  const isToday = isSameDay(day, now);
                   const isPanelDay = isSameDay(day, railDay);
+                  const hasFree = gaps.length > 0;
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={day.toString()}
                       onClick={() => setPanelDay(day)}
-                      className={`h-24 md:h-28 border-r border-b p-1.5 cursor-pointer transition-colors last:border-r-0 hover:bg-primary/5 ${isToday ? "bg-primary/5" : ""} ${isPanelDay ? "ring-2 ring-inset ring-primary/60" : ""}`}
+                      className={`h-16 sm:h-20 border-r border-b flex flex-col items-center justify-center gap-1 transition-colors last:border-r-0 hover:bg-primary/5 ${isToday ? "bg-primary/5" : ""} ${isPanelDay ? "ring-2 ring-inset ring-primary/60" : ""}`}
                     >
                       <span className={`inline-flex items-center justify-center w-6 h-6 text-xs rounded-full ${isToday ? "bg-primary text-white" : "text-foreground/70"}`}>
                         {format(day, "d")}
                       </span>
-                      <div className="mt-1 space-y-1 overflow-hidden">
-                        {dayBlocks.length === 0 ? (
-                          <div className="text-[10px] px-1.5 py-0.5 rounded truncate bg-free/10 text-free border border-free/30">Free all day</div>
-                        ) : (
-                          <>
-                            {gaps.slice(0, 1).map((g, i) => (
-                              <div key={i} className="text-[10px] px-1.5 py-0.5 rounded truncate bg-free/10 text-free border border-free/30">
-                                Free {formatMinutes(g.start)}
-                              </div>
-                            ))}
-                            {dayBlocks.slice(0, 1).map((b) => (
-                              <div key={b.id} className="text-[10px] px-1.5 py-0.5 rounded truncate bg-primary/10 text-primary border border-primary/20">
-                                {formatMinutes(toMins(b.start_time))} {b.course_code}
-                              </div>
-                            ))}
-                            {dayBlocks.length > 1 && (
-                              <p className="text-[10px] text-muted-foreground px-1.5">+{dayBlocks.length - 1} more</p>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </div>
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${hasFree ? "bg-free" : dayBlocks.length > 0 ? "bg-busy" : ""}`}
+                        aria-hidden="true"
+                      />
+                    </button>
                   );
                 })}
               </div>

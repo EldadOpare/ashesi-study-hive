@@ -56,12 +56,9 @@ export default function Home() {
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
             <Button asChild size="lg" className="rounded-md text-base px-8 h-12">
-              <Link href="/spaces">
-                Find a Space <ArrowRight className="ml-2 h-5 w-5" />
+              <Link href="/calendar">
+                Open the Calendar <ArrowRight className="ml-2 h-5 w-5" />
               </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="rounded-md text-base px-8 h-12">
-              <Link href="/calendar">Browse Schedules</Link>
             </Button>
           </div>
 

@@ -3,7 +3,6 @@ import { Route, Switch } from "wouter";
 import { Loader2 } from "lucide-react";
 import { Header } from "@/components/Header";
 import { AuthProvider } from "@/lib/auth";
-import { Dashboard } from "@/pages/Dashboard";
 import Home from "@/pages/Home";
 import Login from "@/pages/Login";
 import FAQ from "@/pages/FAQ";
@@ -29,8 +28,7 @@ function App() {
         <Header />
         <main className="flex-1">
           <Switch>
-            <Route path="/" component={CalendarPage} />
-            <Route path="/spaces" component={Dashboard} />
+            <Route path="/" component={Login} />
             <Route path="/calendar" component={CalendarPage} />
             <Route path="/welcome" component={Home} />
             <Route path="/faq" component={FAQ} />
