@@ -20,6 +20,12 @@ export interface ScheduleBlock {
   enrollment: number | null;
 }
 
+export interface RoomOccupancy {
+  room_id: string;
+  count: number;
+  updated_at: string;
+}
+
 export type BookingSource = "exam" | "manual" | "report";
 
 export interface Booking {

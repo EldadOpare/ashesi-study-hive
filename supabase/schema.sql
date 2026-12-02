@@ -101,3 +101,36 @@ create policy "admin write rooms" on rooms for all
 create policy "admin write schedule_blocks" on schedule_blocks for all
   using (exists (select 1 from profiles where id = auth.uid() and is_admin))
   with check (exists (select 1 from profiles where id = auth.uid() and is_admin));
+
+-- Live headcount: no sensors or Wi-Fi presence data exist, so this is
+-- self-reported — a "I'm here" / "I left" toggle on the Calendar page calls
+-- adjust_occupancy(room_id, +1 or -1). Honour system, clamped at 0.
+create table if not exists room_occupancy (
+  room_id uuid primary key references rooms(id) on delete cascade,
+  count integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+alter table room_occupancy enable row level security;
+create policy "public read occupancy" on room_occupancy for select using (true);
+
+create or replace function public.adjust_occupancy(p_room_id uuid, p_delta integer)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  new_count integer;
+begin
+  insert into room_occupancy (room_id, count, updated_at)
+  values (p_room_id, greatest(0, p_delta), now())
+  on conflict (room_id) do update
+    set count = greatest(0, room_occupancy.count + p_delta),
+        updated_at = now()
+  returning count into new_count;
+  return new_count;
+end;
+$$;
+grant execute on function public.adjust_occupancy(uuid, integer) to anon, authenticated;
+
+alter publication supabase_realtime add table room_occupancy;

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRooms } from "@/hooks/use-rooms";
 import { useNow } from "@/hooks/use-now";
+import { useOccupancy } from "@/hooks/use-occupancy";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { formatMinutes, isoDayOfWeek } from "@/lib/status";
 import type { ScheduleBlock } from "@/lib/types";
@@ -143,10 +144,13 @@ export default function CalendarPage() {
       </div>
 
       {selectedRoom && (
-        <p className="mb-4 flex items-center text-sm text-muted-foreground">
-          <MapPin className="h-3.5 w-3.5 mr-1.5" />
-          {selectedRoom.building} · <span className="capitalize ml-1">{selectedRoom.room_type.replace("_", " ")}</span>
-        </p>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="flex items-center text-sm text-muted-foreground">
+            <MapPin className="h-3.5 w-3.5 mr-1.5" />
+            {selectedRoom.building} · <span className="capitalize ml-1">{selectedRoom.room_type.replace("_", " ")}</span>
+          </p>
+          <OccupancyWidget roomId={selectedRoom.id} />
+        </div>
       )}
 
       {roomsLoading ? (
@@ -277,6 +281,26 @@ export default function CalendarPage() {
       {!roomsLoading && rooms.length === 0 && (
         <p className="text-center text-muted-foreground py-12">No rooms yet — an admin needs to upload the timetable first.</p>
       )}
+    </div>
+  );
+}
+
+function OccupancyWidget({ roomId }: { roomId: string }) {
+  const { count, checkedIn, checkIn, checkOut } = useOccupancy(roomId);
+
+  return (
+    <div className="flex items-center gap-2 rounded-full border border-border bg-muted/30 pl-3 pr-1 py-1 text-sm">
+      <Users className="h-3.5 w-3.5 text-muted-foreground" />
+      <span className="font-medium text-foreground">{count ?? "–"}</span>
+      <span className="text-xs text-muted-foreground">here now</span>
+      <Button
+        size="sm"
+        variant={checkedIn ? "outline" : "default"}
+        className="h-7 rounded-full px-3 text-xs"
+        onClick={checkedIn ? checkOut : checkIn}
+      >
+        {checkedIn ? "I left" : "I'm here"}
+      </Button>
     </div>
   );
 }
