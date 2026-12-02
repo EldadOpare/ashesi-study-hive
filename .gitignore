@@ -27,3 +27,6 @@ dist-ssr
 
 # Reference-only inspiration project, not part of this app
 inspo
+
+# Supabase CLI local cache
+supabase/.temp
