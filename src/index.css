@@ -1,0 +1,106 @@
+@import '@fontsource-variable/dm-sans';
+@import '@fontsource-variable/outfit';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Ashesi Official Red #a93c40 */
+  --primary: 358 48% 45%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 25 20% 90%;
+  --secondary-foreground: 25 30% 20%;
+
+  --background: 0 0% 98%;
+  --foreground: 0 0% 10%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 10%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 10%;
+
+  --muted: 25 10% 95%;
+  --muted-foreground: 25 5% 45%;
+
+  --accent: 358 48% 95%;
+  --accent-foreground: 358 48% 45%;
+
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 98%;
+
+  --border: 25 10% 90%;
+  --input: 25 10% 90%;
+  --ring: 358 48% 45%;
+
+  --radius: 0.75rem;
+
+  /* Room-status traffic light, distinct from the brand red above */
+  --free: 142 65% 36%;
+  --free-foreground: 0 0% 100%;
+  --soon: 38 92% 45%;
+  --soon-foreground: 0 0% 100%;
+  --busy: 0 72% 48%;
+  --busy-foreground: 0 0% 100%;
+
+  --font-sans: 'DM Sans Variable', sans-serif;
+  --font-display: 'Outfit Variable', sans-serif;
+}
+
+.dark {
+  --background: 25 10% 10%;
+  --foreground: 0 0% 98%;
+
+  --card: 25 10% 12%;
+  --card-foreground: 0 0% 98%;
+
+  --popover: 25 10% 12%;
+  --popover-foreground: 0 0% 98%;
+
+  --primary: 358 48% 52%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 25 10% 20%;
+  --secondary-foreground: 0 0% 98%;
+
+  --muted: 25 10% 20%;
+  --muted-foreground: 25 5% 65%;
+
+  --accent: 358 30% 20%;
+  --accent-foreground: 0 0% 98%;
+
+  --destructive: 0 62% 30%;
+  --destructive-foreground: 0 0% 98%;
+
+  --border: 25 10% 20%;
+  --input: 25 10% 20%;
+  --ring: 355 70% 50%;
+
+  --free: 142 55% 42%;
+  --soon: 38 85% 55%;
+  --busy: 0 62% 55%;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    @apply tracking-tight text-foreground;
+  }
+}
+
+@layer components {
+  .hero-gradient {
+    background: radial-gradient(circle at top right, hsl(var(--primary) / 0.12), transparent 40%),
+                radial-gradient(circle at bottom left, hsl(var(--secondary) / 0.3), transparent 40%);
+  }
+}
