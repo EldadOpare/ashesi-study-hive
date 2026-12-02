@@ -1,5 +1,5 @@
-import { FlaskConical, Presentation, DoorOpen, Building2 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { FlaskConical, Presentation, Sofa, Building2, MapPin, Clock } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Room } from "@/lib/types";
 import type { RoomStatus } from "@/lib/status";
@@ -8,45 +8,55 @@ import { cn } from "@/lib/utils";
 const TYPE_ICON: Record<Room["room_type"], typeof Building2> = {
   classroom: Presentation,
   lab: FlaskConical,
-  hall: DoorOpen,
-  study_room: DoorOpen,
+  hall: Building2,
+  study_room: Sofa,
   other: Building2,
 };
 
-const STATUS_BADGE: Record<RoomStatus["kind"], { variant: "free" | "soon" | "busy"; dot: string }> = {
-  free: { variant: "free", dot: "bg-free" },
-  soon: { variant: "soon", dot: "bg-soon" },
-  busy: { variant: "busy", dot: "bg-busy" },
+const STATUS_STYLE: Record<RoomStatus["kind"], { label: string; badge: string }> = {
+  free: { label: "Free", badge: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  soon: { label: "Ending soon", badge: "bg-orange-50 text-orange-600 border-orange-200" },
+  busy: { label: "Busy", badge: "bg-red-50 text-red-600 border-red-200" },
 };
 
 export function RoomCard({ room, status }: { room: Room; status: RoomStatus }) {
   const Icon = TYPE_ICON[room.room_type];
-  const badge = STATUS_BADGE[status.kind];
+  const style = STATUS_STYLE[status.kind];
 
   return (
     <Card
       className={cn(
-        "relative overflow-hidden transition-shadow hover:shadow-md",
-        status.kind === "free" && "ring-1 ring-free/20",
+        "group relative p-5 shadow-sm transition-all hover:shadow-md hover:border-primary/40",
+        status.kind !== "free" && "opacity-90",
       )}
     >
-      <span className={cn("absolute left-0 top-0 h-full w-1.5", badge.dot)} />
-      <CardContent className="p-4 pl-5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-start gap-2.5 min-w-0">
-            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            <div className="min-w-0">
-              <p className="font-display text-sm font-medium leading-tight truncate">{room.name}</p>
-              <p className="text-xs text-muted-foreground">{room.building}</p>
-            </div>
+      <div className="flex justify-between items-start mb-3">
+        <div>
+          <h3 className="font-display font-bold text-lg text-foreground leading-tight">{room.name}</h3>
+          <div className="flex items-center text-sm text-muted-foreground mt-1">
+            <MapPin className="w-3.5 h-3.5 mr-1 shrink-0" />
+            {room.building}
           </div>
-          <Badge variant={badge.variant} className="shrink-0">
-            {status.kind === "free" ? "Free" : status.kind === "soon" ? "Soon" : "Busy"}
-          </Badge>
         </div>
-        <p className="mt-3 text-sm text-foreground/80">{status.label}</p>
-        {status.occupant && <p className="mt-0.5 text-xs text-muted-foreground">{status.occupant}</p>}
-      </CardContent>
+        <Badge variant="outline" className={cn("capitalize shrink-0", style.badge)}>
+          {style.label}
+        </Badge>
+      </div>
+
+      <div className="space-y-1.5">
+        <div className="flex items-center text-sm">
+          <Icon className="w-4 h-4 mr-2 text-primary/70 shrink-0" />
+          <span className="capitalize text-muted-foreground">{room.room_type.replace("_", " ")}</span>
+        </div>
+        <div className="flex items-center text-sm">
+          <Clock className="w-4 h-4 mr-2 text-primary/70 shrink-0" />
+          <span className="font-medium text-foreground">{status.label}</span>
+        </div>
+      </div>
+
+      {status.occupant && (
+        <p className="mt-3 text-xs text-muted-foreground border-t border-border pt-2">{status.occupant}</p>
+      )}
     </Card>
   );
 }

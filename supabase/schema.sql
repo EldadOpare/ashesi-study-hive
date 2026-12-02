@@ -60,3 +60,39 @@ create policy "public report today" on bookings for insert
 
 -- Turn on Realtime so the dashboard updates live when a report comes in.
 alter publication supabase_realtime add table bookings;
+
+-- Admin accounts. Anyone can sign up (Login page restricts new accounts to
+-- @ashesi.edu.gh client-side), but only rows with is_admin = true can write
+-- to rooms/schedule_blocks — flip that on manually in the table editor for
+-- whoever's running the Admin panel.
+create table if not exists profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text not null,
+  is_admin boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table profiles enable row level security;
+create policy "read own profile" on profiles for select using (auth.uid() = id);
+
+-- Auto-create a profile row on signup.
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, email) values (new.id, new.email);
+  return new;
+end;
+$$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Admins manage the rooms list and the recurring weekly schedule (used by
+-- the Admin panel's "Upload Schedule" and "Manage Spaces" tabs).
+create policy "admin write rooms" on rooms for all
+  using (exists (select 1 from profiles where id = auth.uid() and is_admin))
+  with check (exists (select 1 from profiles where id = auth.uid() and is_admin));
+
+create policy "admin write schedule_blocks" on schedule_blocks for all
+  using (exists (select 1 from profiles where id = auth.uid() and is_admin))
+  with check (exists (select 1 from profiles where id = auth.uid() and is_admin));
