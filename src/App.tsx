@@ -29,9 +29,10 @@ function App() {
         <Header />
         <main className="flex-1">
           <Switch>
-            <Route path="/" component={Home} />
+            <Route path="/" component={CalendarPage} />
             <Route path="/spaces" component={Dashboard} />
             <Route path="/calendar" component={CalendarPage} />
+            <Route path="/welcome" component={Home} />
             <Route path="/faq" component={FAQ} />
             <Route path="/login" component={Login} />
             <Route path="/admin">
