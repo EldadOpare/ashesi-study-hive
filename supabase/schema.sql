@@ -22,9 +22,14 @@ create table if not exists schedule_blocks (
   to_date date not null,
   course_code text,
   course_name text,
+  enrollment integer,
   created_at timestamptz not null default now()
 );
 create index if not exists schedule_blocks_room_day_idx on schedule_blocks (room_id, day_of_week);
+
+-- Re-running this file against an existing database (schema.sql predates this
+-- column): add it without touching anything else.
+alter table schedule_blocks add column if not exists enrollment integer;
 
 -- One-off blocks: exams, and crowd-sourced "this room is actually busy/free" reports.
 create table if not exists bookings (
