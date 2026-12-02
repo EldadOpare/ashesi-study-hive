@@ -151,6 +151,7 @@ function UploadSchedule() {
           to_date: b.toDate,
           course_code: b.courseCode,
           course_name: b.courseName,
+          enrollment: b.enrollment,
         }));
 
       for (let i = 0; i < rows.length; i += 500) {

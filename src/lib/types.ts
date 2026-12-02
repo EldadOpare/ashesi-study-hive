@@ -17,6 +17,7 @@ export interface ScheduleBlock {
   to_date: string;
   course_code: string | null;
   course_name: string | null;
+  enrollment: number | null;
 }
 
 export type BookingSource = "exam" | "manual" | "report";

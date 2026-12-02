@@ -46,6 +46,8 @@ sheet.eachRow({ includeEmpty: false }, (row, n) => {
   const toDateStr = toDate(String(row.getCell(col["timetable end date"]).value ?? "").trim());
   const courseCode = String(row.getCell(col["course code"]).value ?? "").trim();
   const courseName = String(row.getCell(col["course name"]).value ?? "").trim();
+  const enrollmentRaw = String(row.getCell(col["number of enrollments"])?.value ?? "").trim();
+  const enrollment = enrollmentRaw && Number.isFinite(Number(enrollmentRaw)) ? Number(enrollmentRaw) : null;
 
   const rooms = [col["location"], col["additional location"]]
     .filter(Boolean)
@@ -57,7 +59,7 @@ sheet.eachRow({ includeEmpty: false }, (row, n) => {
     const key = [room, day, start, end, fromDate, toDateStr].join("|");
     if (seen.has(key)) continue;
     seen.add(key);
-    blocks.push({ room, day, start, end, fromDate, toDate: toDateStr, courseCode, courseName });
+    blocks.push({ room, day, start, end, fromDate, toDate: toDateStr, courseCode, courseName, enrollment });
   }
 });
 
@@ -72,11 +74,11 @@ sql += roomNames
   .join(",\n");
 sql += `\non conflict (name) do nothing;\n\n`;
 
-sql += `insert into schedule_blocks (room_id, day_of_week, start_time, end_time, from_date, to_date, course_code, course_name) values\n`;
+sql += `insert into schedule_blocks (room_id, day_of_week, start_time, end_time, from_date, to_date, course_code, course_name, enrollment) values\n`;
 sql += blocks
   .map(
     (b) =>
-      `  ((select id from rooms where name = ${sqlStr(b.room)}), ${b.day}, ${sqlStr(b.start)}, ${sqlStr(b.end)}, ${sqlStr(b.fromDate)}, ${sqlStr(b.toDate)}, ${sqlStr(b.courseCode)}, ${sqlStr(b.courseName)})`,
+      `  ((select id from rooms where name = ${sqlStr(b.room)}), ${b.day}, ${sqlStr(b.start)}, ${sqlStr(b.end)}, ${sqlStr(b.fromDate)}, ${sqlStr(b.toDate)}, ${sqlStr(b.courseCode)}, ${sqlStr(b.courseName)}, ${b.enrollment ?? "null"})`,
   )
   .join(",\n");
 sql += `;\n`;

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { addMonths, eachDayOfInterval, endOfMonth, format, isSameDay, startOfMonth } from "date-fns";
-import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, Users } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -101,17 +101,24 @@ export default function CalendarPage() {
   );
   const classCard = (b: ScheduleBlock) => (
     <div key={b.id} className="rounded-lg border border-primary/20 bg-primary/5 p-2.5 text-sm">
-      <p className="font-medium text-primary">{b.course_code ?? "Class"}</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-medium text-primary">{b.course_code ?? "Class"}</p>
+        {b.enrollment != null && (
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground shrink-0">
+            <Users className="h-3 w-3" /> {b.enrollment}
+          </span>
+        )}
+      </div>
       <p className="text-muted-foreground text-xs mt-0.5">{formatMinutes(toMins(b.start_time))} – {formatMinutes(toMins(b.end_time))}</p>
     </div>
   );
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-5xl">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div className="container mx-auto px-4 py-10 max-w-6xl">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl text-foreground">Calendar</h1>
-          <p className="text-muted-foreground text-sm mt-0.5">See when a room is free before you walk over.</p>
+          <h1 className="font-display text-4xl text-foreground">Calendar</h1>
+          <p className="text-muted-foreground mt-1">See when a room is free before you walk over.</p>
         </div>
         <div className="flex gap-2">
           <Select value={building} onValueChange={setBuilding}>
@@ -145,7 +152,7 @@ export default function CalendarPage() {
       {roomsLoading ? (
         <Skeleton className="h-[480px] w-full" />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-start">
           {/* Left rail */}
           <Card className="overflow-hidden lg:sticky lg:top-24 border border-border">
             <CardHeader className="border-b bg-muted/30 py-3 space-y-2">
@@ -217,8 +224,8 @@ export default function CalendarPage() {
 
           {/* Month grid */}
           <Card className="overflow-hidden border border-border">
-            <CardHeader className="flex flex-row items-center justify-between border-b bg-muted/30 py-3">
-              <CardTitle className="font-display text-xl">{format(currentDate, "MMMM yyyy")}</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between border-b bg-muted/30 py-4">
+              <CardTitle className="font-display text-2xl">{format(currentDate, "MMMM yyyy")}</CardTitle>
               <div className="flex gap-2">
                 <Button variant="outline" size="icon" onClick={() => setCurrentDate((d) => addMonths(d, -1))}>
                   <ChevronLeft className="h-4 w-4" />
@@ -230,13 +237,13 @@ export default function CalendarPage() {
             </CardHeader>
             <CardContent className="p-0">
               <div className="grid grid-cols-7 border-b bg-muted/10">
-                {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
-                  <div key={i} className="py-2 text-center text-xs font-medium text-muted-foreground border-r last:border-r-0">{d}</div>
+                {["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].map((d) => (
+                  <div key={d} className="py-3 text-center text-xs font-semibold tracking-wider text-muted-foreground border-r last:border-r-0">{d}</div>
                 ))}
               </div>
               <div className="grid grid-cols-7">
                 {Array.from({ length: monthStart.getDay() }).map((_, i) => (
-                  <div key={`empty-${i}`} className="h-16 sm:h-20 border-r border-b bg-muted/5 last:border-r-0" />
+                  <div key={`empty-${i}`} className="h-24 sm:h-28 border-r border-b bg-muted/5 last:border-r-0" />
                 ))}
                 {days.map((day) => {
                   const dayBlocks = blocksForDay(day);
@@ -249,13 +256,13 @@ export default function CalendarPage() {
                       type="button"
                       key={day.toString()}
                       onClick={() => setPanelDay(day)}
-                      className={`h-16 sm:h-20 border-r border-b flex flex-col items-center justify-center gap-1 transition-colors last:border-r-0 hover:bg-primary/5 ${isToday ? "bg-primary/5" : ""} ${isPanelDay ? "ring-2 ring-inset ring-primary/60" : ""}`}
+                      className={`h-24 sm:h-28 border-r border-b flex flex-col items-center justify-center gap-2 transition-colors last:border-r-0 hover:bg-primary/5 ${isToday ? "bg-primary/5" : ""} ${isPanelDay ? "ring-2 ring-inset ring-primary/60" : ""}`}
                     >
-                      <span className={`inline-flex items-center justify-center w-6 h-6 text-xs rounded-full ${isToday ? "bg-primary text-white" : "text-foreground/70"}`}>
+                      <span className={`inline-flex items-center justify-center w-9 h-9 text-base rounded-full ${isToday ? "bg-primary text-white" : "text-foreground/80"}`}>
                         {format(day, "d")}
                       </span>
                       <span
-                        className={`h-1.5 w-1.5 rounded-full ${hasFree ? "bg-free" : dayBlocks.length > 0 ? "bg-busy" : ""}`}
+                        className={`h-2 w-2 rounded-full ${hasFree ? "bg-free" : dayBlocks.length > 0 ? "bg-busy" : ""}`}
                         aria-hidden="true"
                       />
                     </button>

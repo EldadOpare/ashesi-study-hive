@@ -19,6 +19,7 @@ export interface ParsedBlock {
   toDate: string;
   courseCode: string | null;
   courseName: string | null;
+  enrollment: number | null;
 }
 
 export interface ParsedTimetable {
@@ -72,6 +73,8 @@ export async function parseTimetable(file: File): Promise<ParsedTimetable> {
     const toDate = toIsoDate(cellText(row, col["timetable end date"]));
     const courseCode = cellText(row, col["course code"]) || null;
     const courseName = cellText(row, col["course name"]) || null;
+    const enrollmentRaw = cellText(row, col["number of enrollments"]);
+    const enrollment = enrollmentRaw ? Number.parseInt(enrollmentRaw, 10) : null;
 
     const rooms = [cellText(row, col["location"]), cellText(row, col["additional location"])].filter(
       (r) => r && r !== "-",
@@ -82,7 +85,7 @@ export async function parseTimetable(file: File): Promise<ParsedTimetable> {
       const key = [room, day, startTime, endTime, fromDate, toDate].join("|");
       if (seen.has(key)) continue;
       seen.add(key);
-      blocks.push({ room, day, startTime, endTime, fromDate, toDate, courseCode, courseName });
+      blocks.push({ room, day, startTime, endTime, fromDate, toDate, courseCode, courseName, enrollment: Number.isFinite(enrollment) ? enrollment : null });
     }
   });
 
