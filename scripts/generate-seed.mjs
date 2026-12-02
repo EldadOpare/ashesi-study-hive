@@ -12,7 +12,7 @@ const EXTRA_STUDY_SPACES = {
   "Greene Lounge": { building: "Greene", type: "study_room" },
 };
 
-const TIMETABLE_PATH = "/Users/user/Desktop/GDG/AshesiBooking copy/Timetable_2026_2027.xlsx";
+const TIMETABLE_PATH = new URL("../data/Timetable_2026_2027.xlsx", import.meta.url);
 const DAY_INDEX = { monday: 0, tuesday: 1, wednesday: 2, thursday: 3, friday: 4, saturday: 5, sunday: 6 };
 
 function toDate(ddmmyyyy) {
