@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 .vercel
 .env*
+
+# Reference-only inspiration project, not part of this app
+inspo
