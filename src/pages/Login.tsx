@@ -17,7 +17,7 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  if (user) return <Redirect to="/" />;
+  if (user) return <Redirect to="/calendar" />;
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,8 +133,8 @@ export default function Login() {
           </p>
 
           <p className="mt-8 text-center">
-            <Link href="/" className="text-sm text-muted-foreground hover:text-primary transition-colors">
-              ← Back to home
+            <Link href="/calendar" className="text-sm text-muted-foreground hover:text-primary transition-colors">
+              Continue without signing in →
             </Link>
           </p>
         </div>

@@ -5,8 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 
 const NAV_LINKS = [
-  { href: "/", label: "Calendar" },
-  { href: "/spaces", label: "Find a Space" },
+  { href: "/calendar", label: "Calendar" },
   { href: "/faq", label: "FAQ" },
 ];
 
